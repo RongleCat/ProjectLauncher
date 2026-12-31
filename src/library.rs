@@ -191,6 +191,7 @@ impl Library {
             general_settings: options.general_settings.then(|| GeneralSettings {
                 theme: c.theme.clone(),
                 autostart: c.autostart,
+                check_updates_on_startup: Some(c.check_updates_on_startup),
                 project_sort_by: c.project_sort_by.clone(),
             }),
             workspaces: options.workspaces.then(|| WorkspaceSettings {
@@ -210,6 +211,9 @@ impl Library {
         if let Some(g) = data.general_settings.filter(|_| options.general_settings) {
             c.theme = g.theme;
             c.autostart = g.autostart;
+            if let Some(enabled) = g.check_updates_on_startup {
+                c.check_updates_on_startup = enabled;
+            }
             c.project_sort_by = g.project_sort_by;
         }
         if let Some(ws) = data.workspaces.filter(|_| options.workspaces) {

@@ -3,7 +3,6 @@ name: Desktop
 on:
   push:
     branches: [main, master]
-    tags: ['v*.*.*']
   pull_request:
   workflow_dispatch:
 
@@ -19,13 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            target: macos
-          - os: windows-latest
-            target: windows
-          - os: ubuntu-24.04
-            target: linux
+        os: [macos-latest, windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -42,48 +35,6 @@ jobs:
       - run: nsh check
       - run: nsh test
       - run: nsh build
-      - name: Package
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-        shell: bash
-        run: |
-          case "${{ matrix.target }}" in
-            macos)
-              rustup target add x86_64-apple-darwin aarch64-apple-darwin
-              nsh package --target macos --arch universal --sign - --out dist
-              test -s dist/*.app/Contents/Resources/AppIcon.icns
-              ditto -c -k --keepParent dist/*.app dist/ProjectLauncher-macos.zip
-              ;;
-            windows)
-              nsh package --target windows --out dist
-              test -s dist/*/nsh/icon.ico
-              ;;
-            linux)
-              nsh package --target linux --out dist
-              test -s dist/*/com.projectlauncher.app.png
-              grep -qx 'Icon=com.projectlauncher.app' dist/*/com.projectlauncher.app.desktop
-              ;;
-          esac
-      - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
-        with:
-          name: project-launcher-${{ matrix.target }}
-          if-no-files-found: error
-          path: |
-            dist/*.zip
-            dist/*.tar.gz
-
-  release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v5
-        with:
-          path: packages
-          merge-multiple: true
-      - name: Create draft release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
+      - name: Check release feed with all six NSH clients
+        if: runner.os == 'Linux'
+        run: cargo test --locked --test update_feed -- --ignored

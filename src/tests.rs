@@ -114,6 +114,7 @@ fn old_config_and_selective_backups_round_trip() -> anyhow::Result<()> {
     )?;
     let lib = Library::load(dir.path().to_owned())?;
     assert_eq!(lib.config.scan_depth, 4);
+    assert!(lib.config.check_updates_on_startup);
     assert_eq!(lib.config.project_sort_by, "hits");
     let path = dir.path().join("backup.json");
     let options = ExportOptions {
@@ -143,6 +144,27 @@ fn old_config_and_selective_backups_round_trip() -> anyhow::Result<()> {
         fs::read_to_string(dir.path().join("config.json"))?,
         "broken"
     );
+    Ok(())
+}
+
+#[test]
+fn update_preference_round_trips_and_survives_legacy_import() -> anyhow::Result<()> {
+    let options = ExportOptions {
+        general_settings: true,
+        ..Default::default()
+    };
+    let mut source = Library::default();
+    source.config.check_updates_on_startup = false;
+    let mut restored = Library::default();
+    restored.import(source.export(options), options)?;
+    assert!(!restored.config.check_updates_on_startup);
+    let legacy = serde_json::from_str(
+        r#"{"version":"1.0","exported_at":"",
+        "general_settings":{"theme":"dark","autostart":false,"project_sort_by":"hits"}}"#,
+    )?;
+    restored.import(legacy, options)?;
+    assert_eq!(restored.config.theme, "dark");
+    assert!(!restored.config.check_updates_on_startup);
     Ok(())
 }
 
