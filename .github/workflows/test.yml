@@ -1,45 +1,89 @@
-name: Test
+name: Desktop
 
 on:
   push:
-    branches:
-      - main
-    paths:
-      - "src/**"
-      - "src-tauri/**"
-      - "tests/**"
-      - "pnpm-lock.yaml"
-      - "src-tauri/Cargo.lock"
-      - ".github/workflows/test.yml"
+    branches: [main, master]
+    tags: ['v*.*.*']
   pull_request:
-    paths:
-      - "src/**"
-      - "src-tauri/**"
-      - "tests/**"
-      - "pnpm-lock.yaml"
-      - "src-tauri/Cargo.lock"
-      - ".github/workflows/test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
-  group: test-${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: desktop-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: macos
+          - os: windows-latest
+            target: windows
+          - os: ubuntu-24.04
+            target: linux
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6.0.1
-      - uses: pnpm/action-setup@v4.2.0
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
         with:
-          version: 10
-          run_install: true
-
-      - name: Use Node.js
-        uses: actions/setup-node@v6.2.0
+          components: rustfmt, clippy
+      - uses: native-shell/setup-nsh@v1
         with:
-          node-version: 24
-          cache: "pnpm"
+          version: v0.12.0
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev clang
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: nsh check
+      - run: nsh test
+      - run: nsh build
+      - name: Package
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          case "${{ matrix.target }}" in
+            macos)
+              rustup target add x86_64-apple-darwin aarch64-apple-darwin
+              nsh package --target macos --arch universal --sign - --out dist
+              test -s dist/*.app/Contents/Resources/AppIcon.icns
+              ditto -c -k --keepParent dist/*.app dist/ProjectLauncher-macos.zip
+              ;;
+            windows)
+              nsh package --target windows --out dist
+              test -s dist/*/nsh/icon.ico
+              ;;
+            linux)
+              nsh package --target linux --out dist
+              test -s dist/*/com.projectlauncher.app.png
+              grep -qx 'Icon=com.projectlauncher.app' dist/*/com.projectlauncher.app.desktop
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
+        with:
+          name: project-launcher-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
 
-      - name: Run unit tests
-        run: pnpm test
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" packages/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes
