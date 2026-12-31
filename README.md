@@ -1,68 +1,100 @@
 # Project Launcher
 
-用 Rust 和 [Native Shell 0.12.0](https://github.com/longbridge/nsh/releases/tag/v0.12.0) 编写的桌面项目启动器。应用常驻菜单栏或系统托盘，支持 macOS、Windows 和 Linux。
+一个高性能的本地项目启动器，帮助你快速搜索并打开本地代码项目。
 
-## 快速开始
+## 核心特性
 
-1. 首次运行时，点击搜索框右侧的「设置」。
-2. 在「通用」中添加代码目录。应用会扫描 Git、SVN 和 Mercurial 项目，默认最多向下查找 4 层。没有版本控制的文件夹可从「项目」手动添加。
-3. 在「启动器」中添加编辑器、终端或文件管理器。可直接选择应用，也可以填写命令，例如 `code "{project}"`。只使用可信的命令和配置备份。
-4. 为启动器设置全局快捷键，例如 `Mod+Shift+P`。Mod 在 macOS 上是 Command，在 Windows 和 Linux 上是 Ctrl。
+- 🚀 **高性能扫描** - 并行扫描，10000+ 项目秒级完成
+- 🔍 **智能搜索** - 模糊匹配，实时过滤
+- ⚡ **全局快捷键** - 随时唤醒，即搜即用
+- 🎯 **智能排序** - 基于使用频率自动排序
+- 🔧 **多启动器** - 支持配置多种编辑器/IDE
+- 🌙 **系统集成** - 托盘常驻、开机自启
+- 💻 **跨平台** - Windows / macOS
 
-已有项目或工作区时，启动后从托盘或全局快捷键唤起搜索。搜索可匹配名称、别名和路径。置顶项目优先，支持按打开次数、最近打开时间或名称排序。
+## 安装
 
-搜索使用上次扫描的缓存。在工作区中新建或克隆仓库后，点击搜索框右侧的刷新按钮或按 `Mod+R`。刷新会保留当前搜索词，扫描完成后可继续输入。
+从 [Releases](../../releases) 页面下载对应平台的安装包：
 
-| 操作 | 快捷键 |
-| --- | --- |
-| 选择项目 | ↑ / ↓ |
-| 打开项目 | Enter 或点击 |
-| 指定启动器、复制路径或编辑项目 | → 或右键 |
-| 刷新工作区 | Mod+R |
-| 打开设置 | Mod+, |
-| 关闭搜索框 | Esc |
+- **Windows**: `.msi` 或 `.exe`
+- **macOS**: `.dmg`
 
-启动器列表首项为默认值。项目绑定的启动器优先于普通唤醒快捷键，文件管理器快捷键和右键菜单中的显式选择可覆盖绑定。移除或排除项目仅影响项目列表，磁盘上的文件保持原样。开机启动需在打包安装后的应用中设置。
+## 使用方法
 
-## 本地开发
+### 快速开始
 
-使用稳定版 Rust。macOS 需要 Xcode Command Line Tools，Windows 需要 MSVC 构建工具，Ubuntu 24.04 需要 `libgtk-4-dev` 和 `clang`。在仓库根目录运行即可，无需 Node.js。
+1. 安装并启动应用，图标会出现在系统托盘
+2. 在设置中配置启动器并设置快捷键
+3. 按快捷键唤醒搜索框，输入项目名称进行搜索
+4. 按 `Enter` 或点击项目使用对应启动器打开
 
-```sh
-cargo run --locked
-cargo test --locked
-cargo clippy --locked --all-targets -- -D warnings
-```
+### macOS 首次打开
 
-使用 [NSH CLI](https://nsh.dev/docs/installation/) 时需选择 v0.12.0。项目的 `nsh.json` 和 Cargo 依赖均锁定了这一版本。
+macOS 版本使用临时签名，尚未使用 Apple Developer ID 签名或通过公证。请从[项目发布页](https://github.com/RongleCat/ProjectLauncher/releases)下载 DMG，将 `Project Launcher.app` 拖到「应用程序」文件夹。
 
-```sh
-nsh check
-nsh test
-nsh build
-nsh run
-```
+如果首次打开时提示无法验证开发者，确认下载来源可信后，可按 [Apple 的说明](https://support.apple.com/zh-cn/102445)前往「系统设置 → 隐私与安全性」，点击「仍要打开」。
 
-在对应的操作系统上打包，默认产物目录为 `.nsh/out/`。macOS 的 `--sign -` 用于本地临时签名。
+也可以在「终端」运行下面的脚本，然后重新打开应用。脚本会先检查应用签名的完整性，通过后只移除 Project Launcher 的下载隔离标记。
 
 ```sh
-nsh package --target macos --sign -
-nsh package --target windows
-nsh package --target linux
+app="/Applications/Project Launcher.app"
+codesign --verify --deep --strict "$app" &&
+  xattr -dr com.apple.quarantine "$app"
 ```
 
-三个桌面平台的应用图标共用 [icon.svg](src/assets/icon.svg)。NSH 打包时将它转换为 macOS 的 ICNS、Windows 的 ICO 和 Linux 的 PNG。Windows 和 Linux 托盘也使用这份图标。macOS 菜单栏使用配套的 [单色模板](src/assets/tray.svg)，颜色跟随系统外观。
+如果签名校验失败，或系统提示应用已损坏、包含恶意软件，请停止操作并重新核实下载来源。
 
-## 数据和代码
+### 搜索窗口
 
-应用沿用 `com.projectlauncher.app` 下的 `config.json` 和 `cache.json`，支持分项导入导出 1.0 版备份。切换版本前先退出旧应用，避免两个进程同时写入。旧版开机启动由系统单独管理，迁移后请在系统登录项中检查是否有重复条目。
+| 操作     | 快捷键        |
+| -------- | ------------- |
+| 上下选择 | `↑` / `↓`     |
+| 打开项目 | `Enter`       |
+| 快捷菜单 | `→` / 右键    |
+| 关闭窗口 | `Esc`         |
 
-- macOS 使用 `~/Library/Application Support/com.projectlauncher.app/`
-- Windows 使用 `%APPDATA%\com.projectlauncher.app\`
-- Linux 使用 `$XDG_DATA_HOME/com.projectlauncher.app/`，默认位于 `~/.local/share/`
+### 配置设置
 
-`src/lib.rs` 注册 NSH 根组件，`src/main.rs` 提供 Cargo 原生入口。`src/ui/` 实现窗口和系统交互。`src/library.rs` 管理持久化、备份和启动器选择。扫描、类型识别、搜索和启动进程分别在 `scanner.rs`、`type_detector.rs`、`search.rs` 和 `launcher_service.rs` 中。测试使用临时数据目录。
+右键点击托盘图标，选择「设置」进入配置界面。
+
+#### 工作区管理
+
+添加你的代码目录，应用会自动扫描其中的项目（支持 Git / SVN / Mercurial 仓库识别）。
+
+#### 启动器管理
+
+配置你常用的编辑器或 IDE：
+
+- VS Code、Cursor、WebStorm 等主流编辑器
+- 支持自定义启动命令
+- 可设置默认启动器
+
+#### 快捷键设置
+
+自定义全局唤醒快捷键，支持冲突检测。
+
+#### 其他设置
+
+- 开机自启
+- 项目扫描深度
+- 外观主题
+
+### 托盘菜单
+
+- **刷新缓存** - 重新扫描所有工作区
+- **设置** - 打开设置窗口
+- **退出** - 关闭应用
+
+## 权限说明
+
+### Windows
+
+无需额外权限。如遇杀毒软件拦截，请添加信任。
+
+### macOS
+
+首次运行可能需要授予文件访问权限（用于扫描项目目录）。
 
 ## 许可证
 
-MIT
+MIT License
