@@ -1,0 +1,14 @@
+{
+  "name": "Project Launcher",
+  "id": "com.projectlauncher.app",
+  "version": "0.1.3",
+  "build": 1,
+  "icon": "src/assets/icon.svg",
+  "appearance": "system",
+  "singleInstance": true,
+  "application": { "quitMode": "explicit" },
+  "macos": { "activationPolicy": "accessory" },
+  "nsh": "=0.12.0",
+  "rust": ".",
+  "root": "App"
+}
