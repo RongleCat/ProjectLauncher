@@ -137,8 +137,10 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           nsh package --target linux --format appimage --out dist
-          test -s dist/*/com.projectlauncher.app.png
-          grep -Fxq 'Icon=com.projectlauncher.app' dist/*/com.projectlauncher.app.desktop
+          for dir in "dist/Project Launcher" "dist/Project Launcher.AppDir"; do
+            test -s "$dir/com.projectlauncher.app.png"
+            grep -Fxq 'Icon=com.projectlauncher.app' "$dir/com.projectlauncher.app.desktop"
+          done
           cp dist/*.AppImage "release-assets/Project-Launcher-$VERSION-$TARGET.AppImage"
           cp "dist/Project-Launcher-$VERSION-$TARGET.tar.gz" release-assets/
       - name: Check embedded update source
