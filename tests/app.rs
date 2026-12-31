@@ -137,6 +137,38 @@ fn enter_launches_and_commits_history_before_dismissing() {
 }
 
 #[test]
+fn refreshing_keeps_search_open_and_preserves_filter() {
+    let dir = tempfile::tempdir().unwrap();
+    let workspace = dir.path().join("workspace");
+    std::fs::create_dir_all(workspace.join("Unrelated/.git")).unwrap();
+    let config = serde_json::json!({"workspaces":[workspace]});
+    std::fs::write(dir.path().join("config.json"), config.to_string()).unwrap();
+    let mut app = start(dir.path());
+    app.settle();
+    app.reopen().unwrap();
+    app.wait_for("搜索项目名称、别名或路径").unwrap();
+    app.type_text("搜索项目名称、别名或路径", "演示").unwrap();
+
+    std::fs::create_dir_all(workspace.join("演示One/.git")).unwrap();
+    app.press("刷新").unwrap();
+    assert!(app.screen().dialogs().is_empty());
+    app.wait_for("演示One").unwrap();
+    app.wait_for("1 个项目").unwrap();
+
+    std::fs::create_dir_all(workspace.join("演示Two/.git")).unwrap();
+    app.press_key("mod+r").unwrap();
+    assert!(app.screen().dialogs().is_empty());
+    app.wait_for("演示Two").unwrap();
+    app.wait_for("2 个项目").unwrap();
+    assert!(app.screen().shows("演示One"));
+    assert!(!app.screen().shows("Unrelated"));
+    app.press_key("n").unwrap();
+    app.wait_for("1 个项目").unwrap();
+    assert!(app.screen().shows("演示One"));
+    assert!(!app.screen().shows("演示Two"));
+}
+
+#[test]
 fn scan_from_settings_and_exclude() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("sample");

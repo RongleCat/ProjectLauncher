@@ -105,13 +105,11 @@ pub(super) fn palette(store: Store) -> impl IntoElement {
             }
         },
     );
+    let search_input = element_ref();
     let refresh = move || {
-        confirm(
-            "重新扫描工作区？",
-            "保留自定义项目、别名和打开记录。",
-            "刷新",
-            move || store.rescan(),
-        )
+        // A native confirmation dialog takes focus and dismisses this popup.
+        search_input.focus();
+        store.rescan();
     };
     on_key("mod+r", move |_| refresh());
     on_key("mod+,", move |_| store.settings(Page::General));
@@ -141,6 +139,7 @@ pub(super) fn palette(store: Store) -> impl IntoElement {
                 .child(glyph(SEARCH, 19.))
                 .child(
                     input()
+                        .element_ref(&search_input)
                         .auto_focus(true)
                         .flex_1()
                         .text_base()
