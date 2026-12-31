@@ -11,6 +11,7 @@ pub struct Config {
     pub excluded_projects: Vec<String>,
     pub launchers: Vec<Launcher>,
     pub autostart: bool,
+    pub check_updates_on_startup: bool,
     pub theme: String,
     /// 项目列表排序方式: "hits" | "last_opened" | "name"
     pub project_sort_by: String,
@@ -31,6 +32,7 @@ impl Default for Config {
             excluded_projects: Vec::new(),
             launchers: Vec::new(),
             autostart: false,
+            check_updates_on_startup: true,
             theme: "light".to_string(),
             project_sort_by: "hits".to_string(),
         }

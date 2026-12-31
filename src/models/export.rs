@@ -21,6 +21,8 @@ pub struct ExportData {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct GeneralSettings {
     pub autostart: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub check_updates_on_startup: Option<bool>,
     pub theme: String,
     pub project_sort_by: String,
 }

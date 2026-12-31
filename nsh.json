@@ -6,6 +6,7 @@
   "icon": "src/assets/icon.svg",
   "appearance": "system",
   "singleInstance": true,
+  "updater": { "github": "RongleCat/ProjectLauncher" },
   "application": { "quitMode": "explicit" },
   "macos": { "activationPolicy": "accessory" },
   "nsh": "=0.12.0",

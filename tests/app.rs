@@ -23,6 +23,26 @@ fn first_run() {
 }
 
 #[test]
+fn manual_update_check_remains_available_when_startup_check_is_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = start(dir.path());
+    app.wait_for("设置").unwrap();
+    app.press("设置").unwrap();
+    app.wait_for("关于").unwrap();
+    app.press("关于").unwrap();
+    app.wait_for("查看发布页").unwrap();
+    app.press("启动时检查更新").unwrap();
+    app.wait_for_gone("正在保存…", std::time::Duration::from_secs(2))
+        .unwrap();
+    let config: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(dir.path().join("config.json")).unwrap()).unwrap();
+    assert_eq!(config["check_updates_on_startup"], false);
+    app.press("检查更新").unwrap();
+    app.wait_for("开发模式下请从发布页下载新版本。").unwrap();
+    assert!(!dir.path().join("last-update-check").exists());
+}
+
+#[test]
 fn add_launcher_and_persist_its_shortcut() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = start(dir.path());

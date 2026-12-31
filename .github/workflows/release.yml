@@ -1,0 +1,222 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Build target
+        type: choice
+        options: [all, macos-universal, windows-x86_64, windows-aarch64, linux-x86_64, linux-aarch64]
+        default: all
+      tag:
+        description: Existing tag to release (leave blank for artifacts only)
+        type: string
+      draft:
+        description: Keep the release as a draft
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  NSH_VERSION: v0.12.0
+  CARGO_INCREMENTAL: '0'
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.sha }}
+          persist-credentials: false
+      - id: plan
+        env:
+          RELEASE_TAG: ${{ inputs.tag || (github.event_name == 'push' && github.ref_name) || '' }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          python3 .github/scripts/release.py plan >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+      TARGET: ${{ matrix.target }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+      - uses: Swatinem/rust-cache@v2
+      - name: Set release version and update repository
+        shell: bash
+        run: |
+          python .github/scripts/release.py stamp
+          cargo metadata --locked --no-deps --format-version 1 > /dev/null
+          mkdir release-assets
+      - name: Install Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (!(Get-Command ISCC.exe -ErrorAction SilentlyContinue) -and
+              !(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            if (Get-Command choco -ErrorAction SilentlyContinue) {
+              choco install innosetup --no-progress -y
+            } else {
+              winget install --id JRSoftware.InnoSetup -e --silent --accept-package-agreements --accept-source-agreements
+            }
+          }
+      - name: Install Linux packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev clang libclang-dev desktop-file-utils appstream
+          tool="$RUNNER_TEMP/appimagetool"
+          curl -fsSL --retry 3 "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-$ARCH.AppImage" -o "$tool"
+          case "$ARCH" in
+            aarch64) digest=f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158 ;;
+            x86_64) digest=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 ;;
+          esac
+          echo "$digest  $tool" | sha256sum --check
+          chmod +x "$tool"
+          echo "NSH_APPIMAGETOOL=$tool" >> "$GITHUB_ENV"
+          echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
+      - run: nsh check
+      - run: cargo test --locked
+      - name: Package universal macOS app and disk image
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          nsh package --target macos --arch universal --sign - --out dist
+          app="dist/Project Launcher.app"
+          test -s "$app/Contents/Resources/AppIcon.icns"
+          codesign --verify --deep --strict "$app"
+          lipo "$app/Contents/MacOS/ProjectLauncher" -verify_arch arm64 x86_64
+          mkdir dmg
+          ditto "$app" "dmg/Project Launcher.app"
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Project Launcher" -srcfolder dmg -fs HFS+ -format UDZO \
+            "release-assets/Project-Launcher-$VERSION-$TARGET.dmg"
+          for arch in aarch64 x86_64; do
+            cp "dist/Project-Launcher-$VERSION-macos-$arch.tar.gz" release-assets/
+          done
+      - name: Package Windows installer and portable app
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          nsh package --target windows --out dist
+          test -s dist/*/nsh/icon.ico
+          cp dist/*-setup.exe "release-assets/Project-Launcher-$VERSION-$TARGET-setup.exe"
+          cp "dist/Project-Launcher-$VERSION-$TARGET.zip" release-assets/
+      - name: Package Linux AppImage and portable app
+        if: runner.os == 'Linux'
+        run: |
+          nsh package --target linux --format appimage --out dist
+          test -s dist/*/com.projectlauncher.app.png
+          grep -Fxq 'Icon=com.projectlauncher.app' dist/*/com.projectlauncher.app.desktop
+          cp dist/*.AppImage "release-assets/Project-Launcher-$VERSION-$TARGET.AppImage"
+          cp "dist/Project-Launcher-$VERSION-$TARGET.tar.gz" release-assets/
+      - name: Check embedded update source
+        run: python .github/scripts/release.py check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.target }}
+          path: release-assets/*
+          if-no-files-found: error
+          compression-level: 0
+
+  assemble:
+    needs: [plan, build]
+    if: github.event_name == 'push' || inputs.target == 'all'
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: native-shell/setup-nsh@v1
+        with:
+          version: ${{ env.NSH_VERSION }}
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: package-*
+          path: release-assets
+          merge-multiple: true
+      - name: Generate release notes, NSH update manifest and checksums
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD^ 2>/dev/null || true)
+          git log --no-merges --format='- %s' "${previous:+$previous..}HEAD" > notes.md
+          test -s notes.md || echo "Project Launcher $VERSION" > notes.md
+          python3 .github/scripts/release.py stamp
+          python3 .github/scripts/release.py manifest
+          (cd release-assets && sha256sum --check SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ env.VERSION }}
+          path: |
+            notes.md
+            release-assets/*
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    needs: [plan, assemble]
+    if: needs.plan.outputs.tag != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: release-${{ needs.plan.outputs.version }}
+      - name: Upload all assets before making the release visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          DRAFT: ${{ inputs.draft || false }}
+        run: |
+          (cd release-assets && sha256sum --check SHA256SUMS.txt)
+          args=(--title "Project Launcher $TAG" --notes-file notes.md)
+          if [[ "$TAG" == *-* ]]; then args+=(--prerelease); fi
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            if [[ "$draft" != true ]]; then
+              echo "::error::Release $TAG is already public."
+              exit 1
+            fi
+            gh release edit "$TAG" "${args[@]}"
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" --verify-tag --draft "${args[@]}" release-assets/*
+          fi
+          if [[ "$DRAFT" != true ]]; then
+            gh release edit "$TAG" --draft=false
+          fi

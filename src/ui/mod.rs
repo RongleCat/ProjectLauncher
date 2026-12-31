@@ -2,6 +2,7 @@ mod controls;
 mod icons;
 mod palette;
 mod settings;
+mod updates;
 
 use crate::library::Library;
 use anyhow::{Context, Result};
@@ -37,6 +38,7 @@ struct Store {
     search: Signal<bool>,
     active: Signal<Option<String>>,
     login: Signal<bool>,
+    update_status: Signal<Option<&'static str>>,
     load_error: bool,
 }
 
@@ -56,6 +58,7 @@ pub fn root() -> impl IntoElement {
         search: signal(first),
         active: signal(None),
         login: signal(false),
+        update_status: signal(None),
         load_error: error.is_some(),
     };
     desktop::set_quit_mode(QuitMode::Explicit);
@@ -69,12 +72,17 @@ pub fn root() -> impl IntoElement {
                 MenuItem::new("显示搜索框").on_select(move || store.show(None)),
                 MenuItem::new("打开设置").on_select(move || store.settings(Page::General)),
                 MenuItem::new("刷新项目缓存").on_select(move || store.rescan()),
+                MenuItem::new("检查更新…").on_select(move || {
+                    store.settings(Page::About);
+                    store.check_updates();
+                }),
                 MenuItem::separator(),
                 MenuItem::new("退出").on_select(desktop::quit),
             ]),
     );
     store.apply_theme();
     store.shortcuts();
+    store.check_updates_on_startup();
     // The command palette draws its own shape over the transparent popup.
     let mut popup = WindowAttributes::default();
     popup.transparent = Some(true);

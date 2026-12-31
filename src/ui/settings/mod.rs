@@ -81,7 +81,7 @@ pub(super) fn settings(store: Store) -> impl IntoElement {
                     Page::Launchers => launchers::launchers(store).into_element(),
                     Page::Launcher(id) => launchers::editor(store, id).into_element(),
                     Page::Transfer => transfer::transfer(store).into_element(),
-                    Page::About => about().into_element(),
+                    Page::About => about(store).into_element(),
                 })),
         )
 }
@@ -250,17 +250,20 @@ fn pick_folder(store: Store, custom: bool) {
     });
 }
 
-fn about() -> impl IntoElement {
-    view()
-        .gap_4()
-        .child(image(icons::app()).size(px(72.)))
-        .child(heading("Project Launcher"))
-        .child(caption("快速搜索并打开本地代码项目"))
-        .child(caption(concat!("版本  ", env!("CARGO_PKG_VERSION"))))
-        .child(caption("原生界面  NSH 0.12.0  ·  Rust"))
-        .child(caption("模糊搜索  nucleo-matcher    并行扫描  Rayon"))
-        .child(caption(
-            "↑ ↓ 选择项目，回车打开，右方向键或右键显示更多操作。",
-        ))
-        .child(caption("在启动器中设置全局快捷键，即可随时唤起搜索框。"))
+fn about(store: Store) -> impl IntoElement {
+    scroll().flex_1().child(
+        view()
+            .gap_4()
+            .child(image(icons::app()).size(px(72.)))
+            .child(heading("Project Launcher"))
+            .child(caption("快速搜索并打开本地代码项目"))
+            .child(caption(concat!("版本  ", env!("CARGO_PKG_VERSION"))))
+            .child(updates::controls(store))
+            .child(caption("原生界面  NSH 0.12.0  ·  Rust"))
+            .child(caption("模糊搜索  nucleo-matcher    并行扫描  Rayon"))
+            .child(caption(
+                "↑ ↓ 选择项目，回车打开，右方向键或右键显示更多操作。",
+            ))
+            .child(caption("在启动器中设置全局快捷键，即可随时唤起搜索框。")),
+    )
 }
