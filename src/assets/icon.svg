@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="backGrad" x1="512" y1="136" x2="512" y2="344" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2294F4"/>
+      <stop offset="44%" stop-color="#1677DC"/>
+      <stop offset="68%" stop-color="#0D52B6"/>
+      <stop offset="84%" stop-color="#07307A"/>
+      <stop offset="100%" stop-color="#05235C"/>
+    </linearGradient>
+    <linearGradient id="backRim" x1="512" y1="136" x2="512" y2="288" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#96ECFF" stop-opacity="0.52"/>
+      <stop offset="55%" stop-color="#5BD4FF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38C0FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="frontGrad" x1="390" y1="288" x2="634" y2="872" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#36C4FF"/>
+      <stop offset="18%" stop-color="#1CA2FA"/>
+      <stop offset="54%" stop-color="#1076EA"/>
+      <stop offset="86%" stop-color="#0B4EC0"/>
+      <stop offset="100%" stop-color="#083C9C"/>
+    </linearGradient>
+    <radialGradient id="frontGleam" cx="430" cy="296" r="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#88ECFF" stop-opacity="0.34"/>
+      <stop offset="42%" stop-color="#38C2FF" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#1076EA" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="frontTopLip" x1="512" y1="288" x2="512" y2="344" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C4F5FF" stop-opacity="0.72"/>
+      <stop offset="28%" stop-color="#66DDFF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#36C4FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="frontBottomRim" x1="512" y1="816" x2="512" y2="872" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#062466" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#041A4E" stop-opacity="0.45"/>
+    </linearGradient>
+    <linearGradient id="rocketGrad" x1="-120" y1="-220" x2="120" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="58%" stop-color="#F6FBFF"/>
+      <stop offset="100%" stop-color="#DCEFFF"/>
+    </linearGradient>
+    <linearGradient id="exhaustGrad" x1="0" y1="170" x2="0" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#F0FAFF"/>
+      <stop offset="100%" stop-color="#CFEFFF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Folder back shell -->
+  <path fill="url(#backGrad)" d="M72 345V200A64 64 0 0 1 136 136H376A56 56 0 0 1 415.6 152.4L478.8 215.6A56 56 0 0 0 518.4 232H896A56 56 0 0 1 952 288V345L936 416H88Z"/>
+  <path fill="none" stroke="url(#backRim)" stroke-width="4" d="M75 200A61 61 0 0 1 136 139H376A53 53 0 0 1 413.48 154.52L476.68 217.72A59 59 0 0 0 518.4 235H896A53 53 0 0 1 949 288"/>
+
+  <!-- Folder front flap -->
+  <path fill="url(#frontGrad)" d="M128 288H896A56 56 0 0 1 952 344V808A64 64 0 0 1 888 872H136A64 64 0 0 1 72 808V344A56 56 0 0 1 128 288Z"/>
+  <path fill="url(#frontGleam)" d="M128 288H896A56 56 0 0 1 952 344V808A64 64 0 0 1 888 872H136A64 64 0 0 1 72 808V344A56 56 0 0 1 128 288Z"/>
+  <path fill="none" stroke="url(#frontTopLip)" stroke-width="6" d="M76 344A52 52 0 0 1 128 292H896A52 52 0 0 1 948 344"/>
+  <path fill="none" stroke="url(#frontBottomRim)" stroke-width="6" d="M76 808A60 60 0 0 0 136 868H888A60 60 0 0 0 948 808"/>
+
+  <!-- Subtle top-down lift shadow beneath rocket and exhaust -->
+  <g transform="translate(513 593) rotate(45)" fill="#041F59" fill-opacity="0.18">
+    <path fill-rule="evenodd" d="M0-300C28-300 100-210 108-56C109-38 108-20 105-6C103.5 1 108 6 122 12C157 27 178 64 178 114C178 130 165 139 151 132C131 122 109 110 93 102Q85 98 81 107C73 125 44 134 0 134C-44 134-73 125-81 107Q-85 98-93 102C-109 110-131 122-151 132C-165 139-178 130-178 114C-178 64-157 27-122 12C-108 6-103.5 1-105-6C-108-20-109-38-108-56C-100-210-28-300 0-300ZM0-136A48 48 0 1 0 0-40A48 48 0 1 0 0-136Z"/>
+    <path d="M0 178C18 178 34 176 46 171C54 167.7 60 172 62 181C66 199 70 214 68 224C66 234 58 237 50 231L40 223.5Q34 219 32 228C26 255 14 300 0 300C-14 300-26 255-32 228Q-34 219-40 223.5L-50 231C-58 237-66 234-68 224C-70 214-66 199-62 181C-60 172-54 167.7-46 171C-34 176-18 178 0 178Z"/>
+  </g>
+
+  <!-- Launching white rocket with porthole cutout and negative-space exhaust -->
+  <g transform="translate(510 582) rotate(45)">
+    <path fill="url(#rocketGrad)" fill-rule="evenodd" d="M0-300C28-300 100-210 108-56C109-38 108-20 105-6C103.5 1 108 6 122 12C157 27 178 64 178 114C178 130 165 139 151 132C131 122 109 110 93 102Q85 98 81 107C73 125 44 134 0 134C-44 134-73 125-81 107Q-85 98-93 102C-109 110-131 122-151 132C-165 139-178 130-178 114C-178 64-157 27-122 12C-108 6-103.5 1-105-6C-108-20-109-38-108-56C-100-210-28-300 0-300ZM0-136A48 48 0 1 0 0-40A48 48 0 1 0 0-136Z"/>
+    <path fill="url(#exhaustGrad)" d="M0 178C18 178 34 176 46 171C54 167.7 60 172 62 181C66 199 70 214 68 224C66 234 58 237 50 231L40 223.5Q34 219 32 228C26 255 14 300 0 300C-14 300-26 255-32 228Q-34 219-40 223.5L-50 231C-58 237-66 234-68 224C-70 214-66 199-62 181C-60 172-54 167.7-46 171C-34 176-18 178 0 178Z"/>
+  </g>
+</svg>
