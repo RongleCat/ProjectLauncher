@@ -30,19 +30,15 @@
 
 ### macOS 首次打开
 
-macOS 版本使用临时签名，尚未使用 Apple Developer ID 签名或通过公证。请从[项目发布页](https://github.com/RongleCat/ProjectLauncher/releases)下载 DMG，将 `Project Launcher.app` 拖到「应用程序」文件夹。
+从[发布页](https://github.com/RongleCat/ProjectLauncher/releases)下载通用 DMG，将 `Project Launcher.app` 拖到「应用程序」文件夹。启动后请在菜单栏查找文件夹图标。
 
-如果首次打开时提示无法验证开发者，确认下载来源可信后，可按 [Apple 的说明](https://support.apple.com/zh-cn/102445)前往「系统设置 → 隐私与安全性」，点击「仍要打开」。
-
-也可以在「终端」运行下面的脚本，然后重新打开应用。脚本会先检查应用签名的完整性，通过后只移除 Project Launcher 的下载隔离标记。
+新版发布流程会使用 Developer ID 签名，并将应用和 DMG 提交给 Apple 公证。旧版安装包和手动构建的测试包可能只有临时签名。在终端运行以下命令可检查已安装的应用。
 
 ```sh
-app="/Applications/Project Launcher.app"
-codesign --verify --deep --strict "$app" &&
-  xattr -dr com.apple.quarantine "$app"
+spctl --assess --type execute --verbose=2 "/Applications/Project Launcher.app"
 ```
 
-如果签名校验失败，或系统提示应用已损坏、包含恶意软件，请停止操作并重新核实下载来源。
+公证通过的版本应显示 `accepted` 和 `source=Notarized Developer ID`。验证失败时请核对下载来源和版本，保留系统安全检查。详见[发布与公证说明](docs/release.md#macos-签名与公证)。
 
 ### 搜索窗口
 
